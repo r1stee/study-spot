@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F8FAFC">
+<title>StudySpot – Library room booking</title>
+<style>
+:root{--primary:#1D4ED8;--pressed:#1E3A8A;--soft:#EFF6FF;--ink:#111827;--muted:#4B5563;--bg:#F8FAFC;--white:#FFFFFF;--line:#D1D5DB;--success:#067647;--error:#B42318;--disabled:#E5E7EB}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#e9edf2;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+.app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--bg);padding:20px 18px 24px;display:flex;flex-direction:column}
+main{flex:1}h1{font-size:24px;line-height:1.25;margin:0 0 8px;font-weight:750;letter-spacing:-.45px}h2{font-size:17px;font-weight:650;margin:0 0 3px}p{margin:0 0 14px}.subtitle,.detail{color:var(--muted);font-size:14px}.detail{margin:0}.status{font-size:13px;font-weight:600;margin:0 0 14px}.back{background:none;color:var(--primary);border:none;padding:0 8px 0 0;min-height:44px;min-width:44px;display:inline-flex;align-items:center;font-size:14px;text-align:left;margin-bottom:4px}.card{border:1px solid var(--line);background:white;border-radius:12px;padding:13px 14px;margin:0 0 12px;text-align:left;width:100%;color:var(--ink);font:inherit}.card strong{font-size:16px;font-weight:650;display:block;margin:0 0 2px}.card-button{min-height:64px;cursor:pointer;position:relative;padding-right:37px}.card-button:after{content:"›";position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:23px;color:var(--muted)}.card-button:hover{border-color:var(--primary);background:var(--soft)}.card-button:active{background:#dbeafe}.card.disabled{background:var(--disabled);color:var(--muted)}.card.selected{background:var(--soft);border-color:var(--primary)}.card.alert{border-color:var(--error);background:#fff}
+button{cursor:pointer;font-family:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60A5FA;outline-offset:2px}
+.action{border:1px solid var(--primary);background:var(--primary);color:white;font-family:inherit;font-size:16px;font-weight:650;min-height:48px;width:100%;border-radius:10px;padding:10px 15px;margin:0 0 10px;display:block;text-align:center}.action:hover{background:#1E40AF}.action:active{background:var(--pressed)}.action.secondary{background:white;color:var(--primary);border-color:var(--primary)}.action.secondary:hover{background:var(--soft)}.action:disabled{background:var(--disabled);color:#4B5563;border-color:var(--disabled);cursor:not-allowed}.field{margin:0 0 17px}.field-label{font-size:14px;font-weight:650;display:block;margin:0 0 7px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);background:var(--white);min-width:48px;min-height:44px;padding:9px 13px;border-radius:999px;font-size:14px;color:var(--ink);font-weight:600}.chip[aria-pressed="true"]{background:var(--primary);color:white}.chip[aria-pressed="true"]{border-color:var(--primary)}.chip:hover:not([aria-pressed="true"]){background:var(--soft)}.chip[aria-pressed="true"]::before{content:"✓ ";font-weight:700}.success{color:var(--success)}.skeleton{height:74px;background:linear-gradient(90deg,#e5e7eb,#f1f5f9,#e5e7eb);background-size:200% 100%;border-radius:10px;margin-bottom:12px;animation:wave 1.15s infinite linear}@keyframes wave{to{background-position:-200% 0}}.label-row{display:flex;align-items:center;gap:8px;justify-content:space-between}.meta{font-size:12px;color:var(--muted);text-align:center;margin:28px 0 0}.reset{color:var(--muted);font-size:13px;background:transparent;border:0;min-height:44px;text-decoration:underline}.demo-tip{font-size:13px;color:var(--muted);margin:0 0 9px}.qr-note{font-size:14px;color:var(--muted);margin:0}.foot{margin-top:36px;border-top:1px solid var(--line);padding-top:2px;text-align:center}.brand{font-weight:700;color:var(--primary);font-size:14px;letter-spacing:.1px}.foot small{color:var(--muted);display:block;font-size:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:600px){.app{margin:24px auto;min-height:calc(100dvh - 48px);border-radius:18px;box-shadow:0 12px 40px #18264512;overflow:hidden;padding:24px 20px}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<main id="main" aria-label="StudySpot"></main>
+<footer class="foot"><div class="brand">StudySpot · demo</div><small>Sample library timetable · not a real reservation</small><button class="reset" id="reset">Reset demo</button></footer>
+</div>
+<script>
+"use strict";
+/* A self-contained, browser-local demo. The sample timetable intentionally includes
+   a no-results slot and a simulated conflict to demonstrate Figma's error states. */
+const rooms=[
+ {id:"B2",floor:"Library, second floor",seats:4,features:["Screen","Whiteboard"],slots:["Now","14:00"]},
+ {id:"C1",floor:"Library, third floor",seats:4,features:["Screen"],slots:["Now","14:00"]},
+ {id:"B4",floor:"Library, second floor",seats:6,features:["Screen","Whiteboard"],slots:[]}
+];
+const $=document.getElementById("main"),KEY="studyspot.demo.booking.v1";
+let booking=null;try{booking=JSON.parse(localStorage.getItem(KEY)||"null")}catch{}
+if(booking&&(!rooms.some(r=>r.id===booking.room)||!["13:30","14:00"].includes(booking.start)||!["14:30","15:00","15:30"].includes(booking.end)))booking=null;
+let screen="home",selected=null,timer=null,conflict=false,filter={when:"14:00",size:"3–4",features:["Screen"]};
+function save(){try{if(booking)localStorage.setItem(KEY,JSON.stringify(booking));else localStorage.removeItem(KEY)}catch{}}
+const button=(label,action,secondary=false,disabled=false)=>`<button type="button" class="action${secondary?" secondary":""}" data-action="${action}" ${disabled?"disabled":""}>${label}</button>`;
+const back=(target)=>`<button class="back" data-action="go:${target}">‹ Back</button>`;
+const heading=(title,sub="",kind="")=>`<h1 tabindex="-1" class="${kind}">${title}</h1>${sub?`<p class="subtitle">${sub}</p>`:""}`;
+const card=(title,detail,cls="")=>`<div class="card ${cls}"><strong>${title}</strong><p class="detail">${detail}</p></div>`;
+const cardButton=(title,detail,action,cls="")=>`<button class="card card-button ${cls}" data-action="${action}"><strong>${title}</strong><span class="detail">${detail}</span></button>`;
+const chip=(label,key,active)=>`<button type="button" class="chip" data-action="${key}" aria-pressed="${active}">${label}</button>`;
+const period=()=>filter.when==="Now"?["13:30","14:30"]:["14:00","15:00"];
+const needs=()=>filter.size==="2"?2:filter.size==="3–4"?3:5;
+const available=r=>r.seats>=needs()&&filter.features.every(f=>r.features.includes(f))&&r.slots.includes(filter.when)&&!(conflict&&r.id==="C1")&&!(booking&&booking.room===r.id);
+const eligible=r=>r.seats>=needs()&&filter.features.every(f=>r.features.includes(f));
+function render(focus=true){
+ let html="",r=rooms.find(x=>x.id===selected),times=period();
+ switch(screen){
+ case "home":
+  html=heading("Hi, Sara")+"<p class='subtitle'>Upcoming bookings</p>"+(booking?card("Room "+booking.room+" · Today",booking.start+"–"+booking.end)+button("My bookings","go:bookings")+button("Find a room","go:filters",true):card("No bookings yet","Find a free room for your group")+button("Find a room","go:filters"));break;
+ case "filters":
+  html=back("home")+heading("Find a room")+`
+  <div class="field"><span class="field-label">When</span><div class="chips" role="group" aria-label="When">${["Now","14:00","16:00"].map(w=>chip(w,"when:"+w,filter.when===w)).join("")}</div></div>
+  <div class="field"><span class="field-label">Group size</span><div class="chips" role="group" aria-label="Group size">${["2","3–4","5+"].map(s=>chip(s,"size:"+s,filter.size===s)).join("")}</div></div>
+  <div class="field"><span class="field-label">Features</span><div class="chips" role="group" aria-label="Features">${["Screen","Whiteboard"].map(f=>chip(f,"feature:"+f,filter.features.includes(f))).join("")}</div></div>`+button("Show free rooms","search");break;
+ case "loading":
+  html=back("filters")+heading("Finding free rooms…","Checking the library timetable")+"<div role='status' aria-label='Loading sample timetable'><div class='skeleton'></div><div class='skeleton'></div><div class='skeleton'></div></div>";break;
+ case "results":{
+  const free=rooms.filter(available);
+  html=back("filters")+heading(free.length+" "+(free.length===1?"room":"rooms")+" free","Today at "+filter.when+" · "+filter.size+" people")+
+  free.map(x=>cardButton("Room "+x.id,"Seats "+x.seats+" · "+x.features.join(" · "),"room:"+x.id)).join("")+
+  rooms.filter(x=>eligible(x)&&!available(x)).map(x=>card("Room "+x.id,booking&&booking.room===x.id?"Already in your bookings":"Booked at "+filter.when,"disabled")).join("");break;
+ }
+ case "empty":
+  html=back("filters")+heading("No rooms free","No matching rooms at "+filter.when+". Try another time or change your filters.")+button("Change time","go:filters");break;
+ case "details":
+  if(!r){go("results");return}
+  html=back("results")+heading("Room "+r.id,r.floor)+card("Features",r.seats+" seats · "+r.features.join(" · "))+"<div class='field'><span class='field-label'>Free time slot</span><div class='chips'>"+chip(times.join("–"),"slot",true)+"</div></div>"+button("Book this room","go:confirm");break;
+ case "confirm":
+  if(!r){go("results");return}
+  html=back("details")+heading("Check and book")+card("Room "+r.id,"Today · "+times.join("–"))+card("Group members","Sara, Dana, Aram")+button("Confirm booking","confirm");break;
+ case "conflict":
+  html=back("results")+heading("Check and book")+(booking?card("Booking not made","This demo supports one active reservation. Your existing booking is saved.","alert")+button("My bookings","go:bookings"):card("Booking not made","Another group just took this time. Your group list is saved.","alert")+button("See other rooms","search"));break;
+ case "success":
+  if(!booking){go("home");return}
+  html=heading("✓ Room booked","Room "+booking.room+" is yours today, "+booking.start+"–"+booking.end+".","success")+card("Booking reference","DEMO-"+booking.room+" · Sample reservation only")+button("Done","go:home")+button("View my bookings","go:bookings",true);break;
+ case "bookings":
+  html=back("home")+heading("My bookings")+(booking?card("Room "+booking.room+" · "+booking.start+"–"+booking.end,booking.extended?"Active · extended by 30 minutes":"Active · ends in 12 min (demo timetable)")+
+  button(booking.extended?"Already extended":"Extend booking","go:extend",false,booking.extended)+button("Back to Home","go:home",true):card("No bookings yet","Find a free room for your group")+button("Find a room","go:filters"));break;
+ case "extend":
+  if(!booking||booking.extended){go("bookings");return}
+  const newEnd=booking.end==="14:30"?"15:00":"15:30";
+  html=back("bookings")+heading("Extend booking","Room "+booking.room+" · ends at "+booking.end)+card("✓ +30 minutes","New end time "+newEnd,"selected")+card("+1 hour","Unavailable: booked from "+newEnd,"disabled")+button("Extend to "+newEnd,"extend");break;
+ case "extended":
+  if(!booking){go("home");return}
+  html=heading("✓ Booking extended","Room "+booking.room+" is yours until "+booking.end+".","success")+button("Back to Home","go:home");break;
+ }
+ $.innerHTML=html;
+ if(focus)$.querySelector("h1")?.focus({preventScroll:true});
+}
+function go(s){if(timer){clearTimeout(timer);timer=null}screen=s;render();window.scrollTo(0,0)}
+function search(){go("loading");timer=setTimeout(()=>go(rooms.some(available)?"results":"empty"),550)}
+$.addEventListener("click",e=>{
+ const btn=e.target.closest("[data-action]");if(!btn||btn.disabled)return;
+ const [action,...args]=btn.dataset.action.split(":"),value=args.join(":");
+ if(action==="go"){go(value)}
+ else if(action==="when"){filter.when=value;render(false);$.querySelector('[data-action="'+btn.dataset.action+'"]')?.focus()}
+ else if(action==="size"){filter.size=value;render(false);$.querySelector('[data-action="'+btn.dataset.action+'"]')?.focus()}
+ else if(action==="feature"){filter.features=filter.features.includes(value)?filter.features.filter(x=>x!==value):[...filter.features,value];render(false);$.querySelector('[data-action="'+btn.dataset.action+'"]')?.focus()}
+ else if(action==="search"){search()}
+ else if(action==="room"){selected=value;go("details")}
+ else if(action==="slot"){btn.setAttribute("aria-pressed","true")}
+ else if(action==="confirm"){
+  if(!selected||booking||selected==="C1"){if(selected==="C1"&&!booking)conflict=true;go("conflict");return}
+  const [start,end]=period();booking={room:selected,start,end,extended:false};save();go("success")
+ } else if(action==="extend"&&booking&&!booking.extended){
+  booking.end=booking.end==="14:30"?"15:00":"15:30";booking.extended=true;save();go("extended")
+ }
+});
+document.getElementById("reset").addEventListener("click",()=>{booking=null;save();filter={when:"14:00",size:"3–4",features:["Screen"]};selected=null;conflict=false;go("home")});
+render(false);
+</script>
+</body>
+</html>
